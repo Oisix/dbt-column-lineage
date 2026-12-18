@@ -10,6 +10,21 @@ for the full history prior to this file.
 
 ## [Unreleased]
 
+### Security
+- Refreshed `frontend/package-lock.json` to clear the 10 open Dependabot alerts
+  (next 16.4.2 → 16.5.3, cross-spawn 7.0.6 → 7.1.2, the nested minimatch under
+  `@typescript-eslint/typescript-estree` 10.2.6 → 11.0.18, plus in-range
+  minor/patch updates). Lockfile only — no `package.json` range changed. The
+  Next.js advisories are in `use cache` / Cache Components, the Edge runtime,
+  image optimization and self-hosted response forwarding, none of which a static
+  export (`output: 'export'`) served by FastAPI runs; cross-spawn and minimatch
+  are lint/build-time only. The published wheel and image were not exposed.
+- Node.js 26 JSON.parse RCE (CVE-2026-143945, fixed in 26.15.1): no repo change
+  needed. Node runs only at build time (the Docker `node-builder` stage, CI, local
+  dev), never in the runtime image, and both the `node:26` tag and setup-node's
+  `"26"` already resolve to 26.15.1. Rebuild with a fresh pull of the base image
+  and upgrade any local Node 26 below 26.15.1.
+
 ## [0.6.10] - 2026-11-05
 
 Bug-fix release, centred on lineage that came back incomplete without saying so.
