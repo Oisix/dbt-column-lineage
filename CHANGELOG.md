@@ -10,6 +10,23 @@ for the full history prior to this file.
 
 ## [Unreleased]
 
+### Added
+- Runtime branding. Put a `brand.json` next to the app (or point `BRAND_CONFIG` at one), and/or set
+  `BRAND_NAME`, `BRAND_LOGO_URL`, `BRAND_FAVICON_URL`, `BRAND_PRIMARY_COLOR`,
+  `BRAND_FONT_URL` and `BRAND_FONT_FAMILY` (env vars override the file per key) to show your company's logo, name, accent colour and font in
+  the header, login page, favicon and tab title. They are served by a new unauthenticated
+  `GET /api/v1/branding` and applied by the frontend at load, so no rebuild is needed (unlike
+  `NEXT_PUBLIC_*`). Malformed values (non-https URLs, non-hex colours, unsafe font families) are dropped.
+  All unset keeps the previous look.
+
+- A theme colour picker in the header: eight presets or a custom colour, remembered per browser and taking
+  priority over the server's brand colour, with a reset.
+
+### Changed
+- Refreshed the UI: a header with the logo (or the name when no logo is set) and a pill view switcher, rounded table cards with a brand-coloured
+  selection ring, and a softer canvas. The accent colour and the node-type header colours (table/view/incremental/snapshot/seed, as tints of it) now come from the brand colour; defaults are unchanged.
+- Fixed `text-primary` in the search selects, which never applied (it expanded to an invalid `color: 0,123,245`).
+
 ### Security
 - Refreshed `frontend/package-lock.json` to clear the 10 open Dependabot alerts
   (next 16.4.2 → 16.5.3, cross-spawn 7.0.6 → 7.1.2, the nested minimatch under
