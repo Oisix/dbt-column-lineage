@@ -6,7 +6,7 @@ import { DEFAULT_PRIMARY_COLOR, useBrand, useThemeColor } from '@/components/org
 const PRESETS = [
   { name: 'Blue', color: '#007bf5' },
   { name: 'Indigo', color: '#4f46e5' },
-  { name: 'Violet', color: '#7c3aed' },
+  { name: 'Cyan', color: '#0891b2' },
   { name: 'Rose', color: '#e11d48' },
   { name: 'Orange', color: '#ea580c' },
   { name: 'Green', color: '#16a34a' },
