@@ -10,6 +10,17 @@ for the full history prior to this file.
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-18
+
+Runtime branding, plus a dependency refresh.
+
+Each deployment can now show its own name, logo, accent colour and font without
+rebuilding the frontend (#115, contributed by
+[@CodeWithPravinMaske](https://github.com/CodeWithPravinMaske)). With nothing
+configured the app looks as before. The release also refreshes the frontend
+lockfile to clear the open Dependabot alerts (#130); none of them affected the
+published wheel or image.
+
 ### Added
 - Runtime branding. Put a `brand.json` next to the app (or point `BRAND_CONFIG` at one), and/or set
   `BRAND_NAME`, `BRAND_LOGO_URL`, `BRAND_FAVICON_URL`, `BRAND_PRIMARY_COLOR`,
@@ -17,18 +28,21 @@ for the full history prior to this file.
   the header, login page, favicon and tab title. They are served by a new unauthenticated
   `GET /api/v1/branding` and applied by the frontend at load, so no rebuild is needed (unlike
   `NEXT_PUBLIC_*`). Malformed values (non-https URLs, non-hex colours, unsafe font families) are dropped.
-  All unset keeps the previous look.
-
+  All unset keeps the previous look (#115).
 - A theme colour picker in the header: eight presets or a custom colour, remembered per browser and taking
-  priority over the server's brand colour, with a reset.
+  priority over the server's brand colour, with a reset (#115).
 
 ### Changed
 - Refreshed the UI: a header with the logo (or the name when no logo is set) and a pill view switcher, rounded table cards with a brand-coloured
-  selection ring, and a softer canvas. The accent colour and the node-type header colours (table/view/incremental/snapshot/seed, as tints of it) now come from the brand colour; defaults are unchanged.
-- Fixed `text-primary` in the search selects, which never applied (it expanded to an invalid `color: 0,123,245`).
+  selection ring, and a softer canvas. The accent colour and the node-type header colours (table/view/incremental/snapshot/seed, as tints of it) now come from the brand colour; defaults are unchanged (#115).
+- CI uses `actions/setup-python` v7.1.0 and `actions/setup-node` v7.2.0 (#128).
+
+### Fixed
+- `text-primary` in the search selects never applied: it expanded to an invalid
+  `color: 0,123,245` (#115).
 
 ### Security
-- Refreshed `frontend/package-lock.json` to clear the 10 open Dependabot alerts
+- Refreshed `frontend/package-lock.json` to clear the 10 open Dependabot alerts (#130)
   (next 16.4.2 → 16.5.3, cross-spawn 7.0.6 → 7.1.2, the nested minimatch under
   `@typescript-eslint/typescript-estree` 10.2.6 → 11.0.18, plus in-range
   minor/patch updates). Lockfile only — no `package.json` range changed. The
