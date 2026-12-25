@@ -56,6 +56,33 @@ async def http_exception_handler(request, exc):
         content={'detail': str(exc.detail)}
     )
 
+# ログイン後に戻してよいページ(static_page が配信するもののうち /login 以外)。
+RETURN_PAGES = {'/', '/cl', '/cte'}
+
+# ログイン後の戻り先として扱う URL の上限(文字数)。
+# 戻り先は Google から戻るまでセッションに置く。セッションは署名付きクッキー(ブラウザ上限は約4KB)
+# なので、長い ?design= URL をそのまま入れるとクッキーごと破棄され、csrf も失われてログイン自体が
+# できなくなる。
+MAX_RETURN_URL_LENGTH = 2000
+
+
+def login_url(return_url: str | None) -> str:
+    """ログイン後の戻り先を next に持たせた /login の URL。
+
+    セッションではなく URL に持たせるのは、複数タブで別々のリンクを開いたときに
+    互いの戻り先を上書きしないため。
+    """
+    return_url = safe_return_url(return_url)
+    return '/login' if return_url == '/' else f'/login?{urlencode({"next": return_url})}'
+
+
+def safe_return_url(url: str | None) -> str:
+    """next は誰でも細工できるので、このアプリ自身のページ以外は / にする(オープンリダイレクト対策)。"""
+    if url and url.isascii() and len(url) <= MAX_RETURN_URL_LENGTH and url.partition('?')[0] in RETURN_PAGES:
+        return url
+    return '/'
+
+
 # セッションからアクセストークンを取得する依存関数
 async def get_current_user(request: Request):
     if USE_OAUTH:
@@ -92,7 +119,8 @@ async def static_page(request: Request):
         if request_path == '/login':
             request.session['csrf'] = os.urandom(32).hex()
         elif 'access_token' not in request.session:
-            return RedirectResponse(url='/login')
+            query = f'?{request.url.query}' if request.url.query else ''
+            return RedirectResponse(url=login_url(request_path + query))
 
     if request_path == '/':
         static_path = 'index'
@@ -104,9 +132,9 @@ async def static_page(request: Request):
 
 
 @app.get('/oauth')
-async def oauth(request: Request):
+async def oauth(request: Request, next: str | None = None):
     if 'csrf' not in request.session:
-        return RedirectResponse(url='/login')
+        return RedirectResponse(url=login_url(next))
 
     authorization_endpoint = 'https://accounts.google.com/o/oauth2/v2/auth'
     scope = 'openid https://www.googleapis.com/auth/userinfo.email'
@@ -114,6 +142,7 @@ async def oauth(request: Request):
     code_verifier = os.urandom(43).hex()
     code_challenge = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode('utf-8')).digest()).decode('utf-8').replace('=','')
     request.session['code_verifier'] = code_verifier
+    request.session['return_url'] = safe_return_url(next)
 
     params = {
         'response_type': 'code',
@@ -130,10 +159,11 @@ async def oauth(request: Request):
 
 @app.get('/callback')
 async def callback(request: Request, state: str, code: str):
+    return_url = request.session.get('return_url', '/')
     if ('csrf' not in request.session) or (request.session['csrf'] != state):
-        return RedirectResponse(url='/')
+        return RedirectResponse(url=return_url)
     if 'code_verifier' not in request.session:
-        return RedirectResponse(url='/')
+        return RedirectResponse(url=return_url)
 
     params = {
         'client_id': GOOGLE_CLIENT_ID,
@@ -158,8 +188,9 @@ async def callback(request: Request, state: str, code: str):
     logger.debug(f'token endpoint responded {response.status_code}, keys: {sorted(data)}')
     access_token = data['access_token']
     request.session['access_token'] = access_token
+    request.session.pop('return_url', None)
 
-    return RedirectResponse(url='/')
+    return RedirectResponse(url=return_url)
 
 
 @app.get(f'{BASE_ROUTE}/schemas')
