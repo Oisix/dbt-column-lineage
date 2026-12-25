@@ -10,11 +10,18 @@ for the full history prior to this file.
 
 ## [Unreleased]
 
+## [0.6.12] - 2026-12-26
+
+Shared links now survive sign-in.
+
+This only affects deployments with `USE_OAUTH=true`; without OAuth nothing
+changes. No configuration change is needed.
+
 ### Fixed
 - With `USE_OAUTH=true`, opening a link (e.g. a shared `/cl?...` URL) without a valid session now returns
   to that link after sign-in instead of always landing on the top page. URLs over 2,000 characters (large
   `?design=` share links) still land on the top page, because the return URL is kept in the session cookie
-  during sign-in, and browsers cap cookies at about 4 KB.
+  during sign-in, and browsers cap cookies at about 4 KB (#135).
 
 ## [0.6.11] - 2026-12-18
 
