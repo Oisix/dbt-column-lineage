@@ -56,6 +56,28 @@ async def http_exception_handler(request, exc):
         content={'detail': str(exc.detail)}
     )
 
+# ログイン後の戻り先としてセッションに保存する URL の上限(文字数)。
+# セッションは署名付きクッキー(ブラウザ上限は約4KB)なので、長い ?design= URL をそのまま
+# 入れるとクッキーごと破棄され、csrf も失われてログイン自体ができなくなる。
+MAX_RETURN_URL_LENGTH = 2000
+
+
+def remember_return_url(request: Request):
+    """未ログインで開かれたページを覚えておき、/callback でそこへ戻す。
+
+    戻り先はクエリパラメータでは受け取らず、このアプリ自身のページの相対 URL だけを
+    署名付きセッションに置く(オープンリダイレクトを作らないため)。
+    """
+    url = request.url.path
+    if request.url.query:
+        url += f'?{request.url.query}'
+    if len(url) <= MAX_RETURN_URL_LENGTH:
+        request.session['return_url'] = url
+    else:
+        # 以前の戻り先が残っていると無関係なページへ飛ぶので消す
+        request.session.pop('return_url', None)
+
+
 # セッションからアクセストークンを取得する依存関数
 async def get_current_user(request: Request):
     if USE_OAUTH:
@@ -92,6 +114,7 @@ async def static_page(request: Request):
         if request_path == '/login':
             request.session['csrf'] = os.urandom(32).hex()
         elif 'access_token' not in request.session:
+            remember_return_url(request)
             return RedirectResponse(url='/login')
 
     if request_path == '/':
@@ -130,10 +153,11 @@ async def oauth(request: Request):
 
 @app.get('/callback')
 async def callback(request: Request, state: str, code: str):
+    return_url = request.session.get('return_url', '/')
     if ('csrf' not in request.session) or (request.session['csrf'] != state):
-        return RedirectResponse(url='/')
+        return RedirectResponse(url=return_url)
     if 'code_verifier' not in request.session:
-        return RedirectResponse(url='/')
+        return RedirectResponse(url=return_url)
 
     params = {
         'client_id': GOOGLE_CLIENT_ID,
@@ -158,8 +182,9 @@ async def callback(request: Request, state: str, code: str):
     logger.debug(f'token endpoint responded {response.status_code}, keys: {sorted(data)}')
     access_token = data['access_token']
     request.session['access_token'] = access_token
+    request.session.pop('return_url', None)
 
-    return RedirectResponse(url='/')
+    return RedirectResponse(url=return_url)
 
 
 @app.get(f'{BASE_ROUTE}/schemas')
